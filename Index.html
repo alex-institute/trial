@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>التحقق من ترشيح الطلاب</title>
+  <title>تفعيل طلبات التظلم الإلكتروني</title>
   
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,7 +13,7 @@
     body {
       font-family: 'Changa', sans-serif;
       text-align: center;
-      background-color: #f4f4f9;
+      background-color: #26262E;
       margin: 0;
       padding: 15px;
       color: #333;
@@ -23,10 +23,9 @@
       max-width: 480px;
       margin: 0 auto;
       background: #ffffff;
-      padding: 20px;
+      padding: 12px;
       border-radius: 16px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-      position: relative;
     }
 
     .sync-bar {
@@ -51,37 +50,84 @@
       font-family: 'Changa', sans-serif;
     }
 
-    h2 { margin-top: 0; font-weight: 700; }
+    .session-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .btn-session-start {
+      flex: 1;
+      background-color: #198754;
+      color: white;
+      border: none;
+      padding: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Changa', sans-serif;
+    }
+
+    .btn-session-end {
+      flex: 1;
+      background-color: #dc3545;
+      color: white;
+      border: none;
+      padding: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: 'Changa', sans-serif;
+    }
+
+    .session-counter {
+      background-color: #e7f1ff;
+      color: #0c63e4;
+      border: 1px solid #b6d4fe;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-weight: 700;
+    }
+
+    #scanner-wrapper {
+      display: none;
+    }
 
     #reader {
       width: 100%;
-      margin: 15px 0;
+      max-height: 280px;
+      margin: 5px 0;
       border: 2px solid #333;
       border-radius: 12px;
       overflow: hidden;
       background: #000;
     }
 
+    #reader video {
+      max-height: 280px;
+      object-fit: cover;
+    }
+
     #result-box {
       margin: 15px 0;
-      padding: 20px;
-      font-size: 28px;
+      padding: 10px 15px;
+      font-size: 18px;
       font-weight: 700;
-      border-radius: 12px;
+      border-radius: 10px;
       display: none;
     }
-    
-    .found { 
-      background-color: #d4edda; 
-      color: #155724; 
-      border: 2px solid #c3e6cb; 
-    }
-    
-    .not-found { 
-      background-color: #f8d7da; 
-      color: #721c24; 
-      border: 2px solid #f5c6cb; 
-    }
+    .found { background-color: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+    .already { background-color: #fff3cd; color: #856404; border: 2px solid #ffeeba; }
+    .not-found { background-color: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
   </style>
 
   <script src="https://unpkg.com/html5-qrcode"></script>
@@ -90,22 +136,38 @@
 
   <div class="container">
     <div class="sync-bar">
-      <span id="sync-status">جاري تحضير قاعدة البيانات...</span>
-      <button class="btn-sync" onclick="loadDatabase()">تحديث</button>
+      <span id="sync-status">جاري تحضير البيانات...</span>
+      <button class="btn-sync" onclick="loadDatabase()">تحديث البيانات</button>
     </div>
 
-    <h2>التحقق من حالة الترشيح</h2>
-    <div id="reader"></div>
-    <div id="result-box"></div>
+    <h2>تفعيل طلبات التظلم الإلكتروني</h2>
+
+    <!-- أزرار التحكم بالجلسة -->
+    <div class="session-controls">
+      <button class="btn-session-start" id="btn-start" onclick="startSession()">جلسة جديدة</button>
+      <button class="btn-session-end" id="btn-end" onclick="endSession()" style="display: none;">نهاية الجلسة</button>
+    </div>
+
+    <!-- عداد الجلسة الحالية -->
+    <div class="session-counter" id="session-counter-box" style="display: none;">
+      التفعيلات في هذه الجلسة: <span id="session-count">0</span>
+    </div>
+
+    <!-- حاوي الكاميرا والنتائج -->
+    <div id="scanner-wrapper">
+      <div id="reader"></div>
+      <div id="result-box"></div>
+    </div>
   </div>
 
   <script>
-    // ضع رابط الـ Web App الخاص بالمشروع المنفصل الجديد هنا
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxyJeMyHHNqXMZqh5h3d9_LPHD3bFqd-i0XBSEK_m6aNVIeT2rD35hWHF1lCgyYwmPZDg/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx4iSq0hc6WSvdiCn7lMmIUdnhw5e8yNV7UnZeaFbLaDSceeh2cA7X9EqWicE9bSYEh/exec;
 
-    let html5QrcodeScanner;
+    let html5QrcodeScanner = null;
     let isProcessing = false;
-    let studentsDB = {}; 
+    let codesDB = {};
+    let sessionCount = 0;
+    let isSessionActive = false;
 
     function parseArabicNumbers(str) {
       if (str === null || str === undefined) return '';
@@ -114,7 +176,9 @@
 
     function triggerVibrate() {
       try {
-        if ("vibrate" in navigator) navigator.vibrate(200);
+        if ("vibrate" in navigator) {
+          navigator.vibrate(250);
+        }
       } catch (e) {}
     }
 
@@ -127,38 +191,37 @@
           osc.frequency.setValueAtTime(880, audioCtx.currentTime);
           osc.connect(audioCtx.destination);
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.15);
+          osc.stop(audioCtx.currentTime + 0.25);
         } else {
-          const now = audioCtx.currentTime;
-          const beepDuration = 0.08;
-          const pauseDuration = 0.05;
-          const freq = 400;
-
-          for (let i = 0; i < 4; i++) {
-            let osc = audioCtx.createOscillator();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now + i * (beepDuration + pauseDuration));
-            osc.connect(audioCtx.destination);
-            let startTime = now + i * (beepDuration + pauseDuration);
-            let stopTime = startTime + beepDuration;
-            osc.start(startTime);
-            osc.stop(stopTime);
-          }
+          let now = audioCtx.currentTime;
+          let osc1 = audioCtx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(350, now);
+          osc1.connect(audioCtx.destination);
+          osc1.start(now);
+          osc1.stop(now + 0.15);
+          
+          let osc2 = audioCtx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(350, now + 0.22);
+          osc2.connect(audioCtx.destination);
+          osc2.start(now + 0.22);
+          osc2.stop(now + 0.37);
         }
       } catch (e) {}
     }
 
     function loadDatabase() {
       const statusLbl = document.getElementById('sync-status');
-      statusLbl.innerText = 'جاري التحميل...';
+      statusLbl.innerText = 'جاري التحديث...';
 
       fetch(SCRIPT_URL)
         .then(res => res.json())
         .then(res => {
           if (res.status === "success") {
-            studentsDB = res.students;
-            const count = Object.keys(studentsDB).length;
-            statusLbl.innerText = `تم تحميل ${count} طالب جاهز`;
+            codesDB = res.codes;
+            const count = Object.keys(codesDB).length;
+            statusLbl.innerText = `جاهز (${count} طالب مسجل)`;
           } else {
             statusLbl.innerText = 'خطأ في التحميل!';
           }
@@ -168,12 +231,43 @@
         });
     }
 
+    function startSession() {
+      sessionCount = 0;
+      isSessionActive = true;
+      document.getElementById('session-count').innerText = "0";
+
+      document.getElementById('btn-start').style.display = 'none';
+      document.getElementById('btn-end').style.display = 'block';
+      document.getElementById('session-counter-box').style.display = 'block';
+      document.getElementById('scanner-wrapper').style.display = 'block';
+
+      initScanner();
+    }
+
+    function endSession() {
+      isSessionActive = false;
+
+      if (html5QrcodeScanner) {
+        html5QrcodeScanner.clear().catch(error => console.error("فشل إغلاق الكاميرا", error));
+      }
+
+      document.getElementById('scanner-wrapper').style.display = 'none';
+      document.getElementById('btn-end').style.display = 'none';
+      document.getElementById('btn-start').style.display = 'block';
+
+      alert(`تم تفعيل ${sessionCount} طلب تظلم`);
+    }
+
     function initScanner() {
+      if (html5QrcodeScanner) {
+        html5QrcodeScanner.clear();
+      }
+
       html5QrcodeScanner = new Html5QrcodeScanner(
         "reader", 
         { 
-          fps: 25,
-          qrbox: { width: 250, height: 250 },
+          fps: 25, 
+          qrbox: { width: 200, height: 200 },
           facingMode: "environment"
         },
         false
@@ -182,7 +276,7 @@
     }
 
     function onScanSuccess(decodedText) {
-      if (isProcessing) return;
+      if (isProcessing || !isSessionActive) return;
       isProcessing = true;
 
       triggerVibrate();
@@ -190,31 +284,67 @@
       const resultBox = document.getElementById('result-box');
       resultBox.style.display = 'block';
 
-      let seatNo = parseArabicNumbers(decodedText).trim().toLowerCase();
+      // 1. تنظيف النص وتحويل الأرقام
+      let rawText = parseArabicNumbers(decodedText).trim().toLowerCase();
+      let seatNo = rawText;
+      let subjectsCount = "";
 
-      if (seatNo.includes(',')) {
-        seatNo = seatNo.split(',')[0].trim();
+      // 2. استخراج رقم الجلوس وعدد المواد في حال كان الباركود يحتوي على فاصلة (مثال: 5041,3)
+      if (rawText.includes(',')) {
+        const parts = rawText.split(',');
+        seatNo = parts[0].trim();
+        subjectsCount = parts[1] ? parts[1].trim() : "";
       }
 
-      if (studentsDB[seatNo]) {
-        resultBox.className = 'found';
-        resultBox.innerText = 'مرشح';
-        playBeep('found');
+      const record = codesDB[seatNo];
+
+      if (record) {
+        // تجهيز نص عدد المواد لإلحاقه بالرسالة
+        const countSuffix = subjectsCount ? ` : ${subjectsCount}` : '';
+
+        if (record.isActivated) {
+          resultBox.className = 'already';
+          resultBox.innerText = `الطلب مفعل مسبقاً${countSuffix}`;
+          playBeep('found');
+        } else {
+          resultBox.className = 'found';
+          resultBox.innerText = `تم التفعيل${countSuffix}`;
+          playBeep('found');
+
+          // زيادة العداد للجلسة الحالية
+          sessionCount++;
+          document.getElementById('session-count').innerText = sessionCount;
+
+          // تحديث محلي في RAM
+          record.isActivated = true;
+
+          // تحديث خلفي للـ Sheet
+          fetch(SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ code: seatNo })
+          });
+        }
+
+        setTimeout(() => { 
+          resultBox.style.display = 'none';
+          isProcessing = false; 
+        }, 1200);
+
       } else {
         resultBox.className = 'not-found';
-        resultBox.innerText = 'غير مرشح';
+        resultBox.innerText = 'طلب غير موجود';
         playBeep('not_found');
+        setTimeout(() => { 
+          resultBox.style.display = 'none';
+          isProcessing = false; 
+        }, 1200);
       }
-
-      setTimeout(() => { 
-        resultBox.style.display = 'none';
-        isProcessing = false; 
-      }, 1500);
     }
 
     window.onload = function() {
       loadDatabase();
-      initScanner();
     };
   </script>
 </body>
